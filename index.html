@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flujo Interactivo · Informes Técnicos DAVE</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
+
+  :root{
+    --ink:      #12261f;
+    --dark:     #1b3b36;
+    --deep:     #244c40;
+    --mid:      #356e5f;
+    --steel:    #4f8a76;
+    --sage:     #7fa895;
+    --mist-1:   #eef3f1;
+    --mist-2:   #dfe9e4;
+    --paper:    #ffffff;
+    --line:     #b9cdc4;
+    --amber:    #c98f2a; /* único acento cálido, usado solo para el estado "en curso" */
+    --radius:   14px;
+    --shadow:   0 10px 30px -12px rgba(18,38,31,.35);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--mist-1);}
+  body{
+    font-family:'Inter',sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:28px 20px 80px;}
+
+  /* ---------------- Header ---------------- */
+  header{
+    display:flex; align-items:flex-end; justify-content:space-between; gap:20px;
+    padding-bottom:18px; margin-bottom:26px; border-bottom:2px solid var(--dark);
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace; font-weight:600; font-size:11px;
+    letter-spacing:.14em; text-transform:uppercase; color:var(--steel); margin-bottom:6px;
+  }
+  h1{
+    font-family:'Poppins',sans-serif; font-weight:800; font-size:28px; line-height:1.15;
+    color:var(--dark); letter-spacing:-.01em; margin:0 0 4px;
+  }
+  .subtitle{font-size:13.5px; color:var(--mid); font-weight:500;}
+  .badge{
+    font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700;
+    background:linear-gradient(135deg,var(--dark),var(--steel)); color:#fff;
+    padding:7px 12px; border-radius:20px; white-space:nowrap; letter-spacing:.04em;
+  }
+
+  /* ---------------- Control panel ---------------- */
+  .panel{
+    background:var(--paper); border:1px solid var(--mist-2); border-radius:var(--radius);
+    padding:16px 18px; margin-bottom:30px; box-shadow:var(--shadow);
+    display:flex; flex-wrap:wrap; align-items:center; gap:16px; justify-content:space-between;
+  }
+  .panel .grp{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .panel label.title{font-size:12px; font-weight:700; color:var(--dark); text-transform:uppercase; letter-spacing:.05em;}
+
+  .toggle{
+    display:inline-flex; border:1.5px solid var(--mid); border-radius:30px; overflow:hidden;
+    font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:700;
+  }
+  .toggle button{
+    border:none; background:var(--paper); color:var(--mid); padding:8px 16px; cursor:pointer;
+    transition:.18s; letter-spacing:.03em;
+  }
+  .toggle button.on{background:var(--steel); color:#fff;}
+  .toggle button:not(.on):hover{background:var(--mist-1);}
+
+  .btn-play{
+    font-family:'Inter',sans-serif; font-weight:700; font-size:13.5px; color:#fff;
+    background:linear-gradient(135deg,var(--dark),var(--steel)); border:none;
+    padding:11px 22px; border-radius:30px; cursor:pointer; display:inline-flex; align-items:center; gap:8px;
+    box-shadow:0 6px 16px -6px rgba(27,59,54,.5); transition:transform .15s, box-shadow .15s;
+  }
+  .btn-play:hover{ transform:translateY(-1px); box-shadow:0 9px 20px -6px rgba(27,59,54,.6); }
+  .btn-play:disabled{opacity:.55; cursor:not-allowed; transform:none;}
+  .btn-play svg{width:13px; height:13px;}
+
+  .btn-reset{
+    font-family:'Inter',sans-serif; font-weight:600; font-size:12.5px; color:var(--mid);
+    background:none; border:1.5px solid var(--mist-2); padding:9px 16px; border-radius:30px; cursor:pointer;
+    transition:.15s;
+  }
+  .btn-reset:hover{border-color:var(--sage); color:var(--dark);}
+
+  /* progress */
+  .progress-shell{
+    height:6px; background:var(--mist-2); border-radius:6px; overflow:hidden; width:100%; margin-top:2px;
+  }
+  .progress-fill{
+    height:100%; width:0%; background:linear-gradient(90deg,var(--steel),var(--dark));
+    transition:width .5s ease;
+  }
+  .status-line{
+    font-family:'JetBrains Mono',monospace; font-size:11.5px; color:var(--steel); margin-top:6px; min-height:14px;
+  }
+
+  /* ---------------- Timeline ---------------- */
+  .timeline{position:relative; padding-left:8px;}
+  .rail{
+    position:absolute; left:29px; top:8px; bottom:8px; width:3px; background:var(--mist-2); border-radius:3px; z-index:0;
+  }
+  .rail-fill{
+    position:absolute; left:0; top:0; width:100%; height:0%; background:linear-gradient(180deg,var(--steel),var(--dark));
+    border-radius:3px; transition:height .45s ease;
+  }
+
+  .step{
+    position:relative; z-index:1; display:flex; gap:18px; margin-bottom:14px;
+  }
+  .node{
+    flex:0 0 60px; display:flex; justify-content:center; padding-top:2px;
+  }
+  .num{
+    width:34px; height:34px; border-radius:50%; background:var(--paper); border:3px solid var(--mist-2);
+    color:var(--mid); font-family:'JetBrains Mono',monospace; font-weight:700; font-size:13px;
+    display:flex; align-items:center; justify-content:center; transition:.35s; z-index:2;
+  }
+  .step.active .num{
+    background:var(--dark); border-color:var(--steel); color:#fff; transform:scale(1.12);
+    box-shadow:0 0 0 6px rgba(79,138,118,.18);
+  }
+  .step.done .num{ background:var(--steel); border-color:var(--steel); color:#fff; }
+  .step.skipped .num{ background:var(--paper); border-color:var(--mist-2); color:#c7d3cd; }
+
+  .card{
+    flex:1; background:var(--paper); border:1px solid var(--mist-2); border-radius:var(--radius);
+    padding:15px 18px; box-shadow:0 3px 10px -6px rgba(18,38,31,.12); transition:.35s; cursor:default;
+  }
+  .step.active .card{ border-color:var(--steel); box-shadow:0 8px 22px -10px rgba(53,110,95,.45); }
+  .step.skipped .card{ opacity:.45; }
+
+  .card-top{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:5px;}
+  .card h3{font-family:'Poppins',sans-serif; font-size:14.5px; font-weight:700; color:var(--dark); margin:0;}
+  .role{
+    font-family:'JetBrains Mono',monospace; font-size:9.5px; font-weight:700; letter-spacing:.05em;
+    text-transform:uppercase; color:#fff; background:var(--steel); padding:3px 8px; border-radius:20px; white-space:nowrap;
+  }
+  .role.sec{background:var(--dark);}
+  .role.jefe{background:var(--deep);}
+  .role.ing{background:var(--steel);}
+  .card p{font-size:13px; line-height:1.5; color:#33473f; margin:0;}
+  .card p b{color:var(--dark);}
+
+  /* decision node */
+  .decision .num{ border-radius:9px; transform:rotate(45deg); width:30px; height:30px; }
+  .decision .num span{ transform:rotate(-45deg); display:block; }
+  .decision.active .num{ transform:rotate(45deg) scale(1.12); }
+
+  .branch-row{ display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; align-items:center; }
+  .branch-pill{
+    font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; padding:6px 12px;
+    border-radius:20px; border:1.5px solid var(--mist-2); color:var(--mid); background:var(--mist-1);
+  }
+  .branch-pill.on{ background:var(--dark); color:#fff; border-color:var(--dark); }
+  .branch-note{ font-size:11.5px; color:var(--sage); font-style:italic; }
+
+  /* nested 5a card */
+  .sub-wrap{
+    max-height:0; overflow:hidden; transition:max-height .4s ease, opacity .3s ease, margin .3s ease;
+    opacity:0; margin-left:0;
+  }
+  .sub-wrap.open{ max-height:220px; opacity:1; margin-top:12px; }
+  .sub-card{
+    border:1.5px dashed var(--sage); background:var(--mist-1); border-radius:12px; padding:12px 14px;
+  }
+  .sub-card .lbl{
+    font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; color:var(--steel);
+    text-transform:uppercase; letter-spacing:.05em; margin-bottom:5px; display:block;
+  }
+  .sub-card p{font-size:12.5px; line-height:1.5; color:#33473f; margin:0;}
+
+  .step.active .sub-wrap.open .sub-card{ border-color:var(--dark); background:#f2f7f5; }
+
+  /* final marker */
+  .fin-card{
+    background:linear-gradient(160deg,#173029,#2a4d43); color:#fff; border:none;
+  }
+  .fin-card h3{color:#fff;}
+  .fin-card p{color:#fff;}
+  .fin-card b{color:#fff;}
+  .fin-card p b{color:#fff !important;}
+  .fin-card .checkmark{background:rgba(255,255,255,.18); color:#fff;}
+  .fin-card .role{color:#fff !important;}
+  .checkmark{
+    display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px;
+    border-radius:50%; background:#fff; color:var(--dark); font-size:10px; font-weight:900; margin-right:6px;
+    opacity:0; transform:scale(.5); transition:.3s;
+  }
+  .step.done .checkmark{ opacity:1; transform:scale(1); }
+
+  footer{
+    margin-top:36px; padding-top:16px; border-top:1px solid var(--mist-2);
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
+    font-size:11px; color:var(--sage); font-family:'JetBrains Mono',monospace;
+  }
+
+  @media(max-width:640px){
+    header{flex-direction:column; align-items:flex-start;}
+    .node{flex-basis:44px;}
+    .rail{left:21px;}
+    h1{font-size:22px;}
+  }
+
+  @media(prefers-reduced-motion:reduce){
+    *{transition:none !important; animation:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="eyebrow">Municipalidad Metropolitana de Lima</div>
+      <h1>Flujo de elaboración de Informes Técnicos</h1>
+      <div class="subtitle">División de Áreas Verdes y Ecosistemas (DAVE) — recorrido interactivo del expediente</div>
+    </div>
+    <div class="badge">DAVE · SGD</div>
+  </header>
+
+  <div class="panel">
+    <div class="grp">
+      <span class="title">¿Hay observaciones?</span>
+      <div class="toggle" id="obsToggle">
+        <button id="btnNo" class="on" data-val="no">NO</button>
+        <button id="btnSi" data-val="si">SÍ</button>
+      </div>
+    </div>
+    <div class="grp">
+      <button class="btn-reset" id="resetBtn">Reiniciar</button>
+      <button class="btn-play" id="playBtn">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        Simular expediente
+      </button>
+    </div>
+    <div style="flex-basis:100%;">
+      <div class="progress-shell"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="status-line" id="statusLine">Listo para iniciar la simulación · rama seleccionada: SIN observaciones</div>
+    </div>
+  </div>
+
+  <div class="timeline">
+    <div class="rail"><div class="rail-fill" id="railFill"></div></div>
+
+    <div class="step" data-step="1">
+      <div class="node"><div class="num">1</div></div>
+      <div class="card">
+        <div class="card-top"><h3><span class="checkmark">✓</span>Recepción del expediente</div><span class="role sec">Secretaría</span></div>
+        <p>Secretaría recibe el expediente en el <b>SGD</b> y lo remite al correo electrónico del Jefe de la DAVE.</p>
+      </div>
+    </div>
+
+    <div class="step" data-step="2">
+      <div class="node"><div class="num">2</div></div>
+      <div class="card">
+        <div class="card-top"><h3><span class="checkmark">✓</span>Asignación al ingeniero</h3><span class="role jefe">Jefe DAVE</span></div>
+        <p>El Jefe revisa cada expediente y lo <b>asigna al ingeniero</b> responsable por correo, con copia a Secretaría para su registro en la <b>matriz de asignación</b> de expedientes.</p>
+      </div>
+    </div>
+
+    <div class="step" data-step="3">
+      <div class="node"><div class="num">3</div></div>
+      <div class="card">
+        <div class="card-top"><h3><span class="checkmark">✓</span>Análisis y elaboración del proyecto</h3><span class="role ing">Ingeniero</span></div>
+        <p>El ingeniero <b>analiza</b> el expediente, realiza <b>visita de campo</b> y elabora el proyecto de Informe Técnico con los proyectos de Oficio, Informe, Carta o Resolución que correspondan.</p>
+      </div>
+    </div>
+
+    <div class="step" data-step="4">
+      <div class="node"><div class="num">4</div></div>
+      <div class="card">
+        <div class="card-top"><h3><span class="checkmark">✓</span>Remisión para 1.ª revisión</h3><span class="role ing">Ingeniero → Jefe</span></div>
+        <p>El ingeniero <b>remite por correo</b> el proyecto de documentos al Jefe para su primera revisión.</p>
+      </div>
+    </div>
+
+    <div class="step decision" data-step="5">
+      <div class="node"><div class="num"><span>5</span></div></div>
+      <div class="card">
+        <div class="card-top"><h3><span class="checkmark">✓</span>Revisión del Jefe: ¿hay observaciones?</h3><span class="role jefe">Jefe DAVE</span></div>
+        <p>El Jefe revisa el proyecto. Si encuentra observaciones, las remite al ingeniero; si no hay observaciones, comunica directamente la conformidad de la revisión.</p>
+        <div class="branch-row">
+          <span class="branch-pill" id="pillNo">NO → pasa directo al paso 6</span>
+          <span class="branch-pill" id="pillSi">SÍ → pasa por el paso 5a (subsanación)</span>
+        </div>
+        <div class="sub-wrap" id="subWrap">
+          <div class="sub-card">
+            <span class="lbl">Paso 5a · Subsanación de observaciones</span>
+            <p>El ingeniero <b>subsana</b> lo indicado y reenvía el proyecto por correo al Jefe para una <b>2.ª revisión</b>. El Jefe revisa nuevamente y comunica la <b>conformidad de la subsanación</b> por correo electrónico, retornando al circuito del paso 5.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step" data-step="6">
+      <div class="node"><div class="num">6</div></div>
+      <div class="card">
+        <div class="card-top"><h3><span class="checkmark">✓</span>Conformidad de la revisión</h3><span class="role jefe">Jefe DAVE</span></div>
+        <p>El Jefe otorga la <b>conformidad de la revisión</b> (sin observaciones, o luego de la subsanación) y la comunica al ingeniero por correo electrónico.</p>
+      </div>
+    </div>
+
+    <div class="step" data-step="7">
+      <div class="node"><div class="num">7</div></div>
+      <div class="card">
+        <div class="card-top"><h3><span class="checkmark">✓</span>Proyección en el SGD y firmas</h3><span class="role ing">Ingeniero</span></div>
+        <p>El ingeniero <b>proyecta</b> el Informe Técnico y sus documentos en el <b>SGD</b> y gestiona su firma con el <b>ingeniero que cuenta con firma digital</b>, así como las demás firmas de las instancias correspondientes.</p>
+      </div>
+    </div>
+
+    <div class="step" data-step="8">
+      <div class="node"><div class="num">8</div></div>
+      <div class="card fin-card">
+        <div class="card-top"><h3><span class="checkmark">✓</span>Seguimiento y notificación</h3><span class="role" style="background:#8fb9a6; color:#fff;">Cierre</span></div>
+        <p>El ingeniero hace <b>seguimiento</b> de su Informe Técnico y de todos los proyectos que lo acompañan, hasta que sean <b>firmados</b> y <b>notificados</b> al recurrente. <b>Fin del procedimiento.</b></p>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    <span>DAVE · Municipalidad Metropolitana de Lima</span>
+    <span>Flujo interactivo — julio 2026</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  const steps = Array.from(document.querySelectorAll('.step'));
+  const railFill = document.getElementById('railFill');
+  const progressFill = document.getElementById('progressFill');
+  const statusLine = document.getElementById('statusLine');
+  const playBtn = document.getElementById('playBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const btnNo = document.getElementById('btnNo');
+  const btnSi = document.getElementById('btnSi');
+  const pillNo = document.getElementById('pillNo');
+  const pillSi = document.getElementById('pillSi');
+  const subWrap = document.getElementById('subWrap');
+
+  let hasObs = false;
+  let playing = false;
+
+  function setToggle(val){
+    hasObs = (val === 'si');
+    btnNo.classList.toggle('on', !hasObs);
+    btnSi.classList.toggle('on', hasObs);
+    pillNo.classList.toggle('on', !hasObs);
+    pillSi.classList.toggle('on', hasObs);
+    subWrap.classList.toggle('open', hasObs);
+    if(!playing){
+      statusLine.textContent = 'Listo para iniciar la simulación · rama seleccionada: ' + (hasObs ? 'CON observaciones (pasa por 5a)' : 'SIN observaciones (directo al paso 6)');
+    }
+  }
+  btnNo.addEventListener('click', ()=> setToggle('no'));
+  btnSi.addEventListener('click', ()=> setToggle('si'));
+
+  function resetVisual(){
+    steps.forEach(s=>{
+      s.classList.remove('active','done','skipped');
+    });
+    railFill.style.height = '0%';
+    progressFill.style.width = '0%';
+  }
+
+  resetBtn.addEventListener('click', ()=>{
+    playing = false;
+    playBtn.disabled = false;
+    resetVisual();
+    statusLine.textContent = 'Listo para iniciar la simulación · rama seleccionada: ' + (hasObs ? 'CON observaciones (pasa por 5a)' : 'SIN observaciones (directo al paso 6)');
+  });
+
+  function stepMessage(n){
+    const msgs = {
+      1:'Secretaría registra el expediente en el SGD…',
+      2:'El Jefe asigna el expediente al ingeniero…',
+      3:'El ingeniero analiza y realiza la visita de campo…',
+      4:'El ingeniero remite el proyecto para su 1.ª revisión…',
+      5: hasObs ? 'El Jefe encuentra observaciones → continúa por el paso 5a…' : 'El Jefe no encuentra observaciones → pasa directo al paso 6…',
+      6:'El Jefe comunica la conformidad de la revisión…',
+      7:'El ingeniero proyecta el informe en el SGD y gestiona firmas…',
+      8:'Seguimiento hasta la notificación al recurrente. ¡Expediente concluido!'
+    };
+    return msgs[n] || '';
+  }
+
+  async function play(){
+    if(playing) return;
+    playing = true;
+    playBtn.disabled = true;
+    resetVisual();
+    subWrap.classList.toggle('open', hasObs);
+
+    const order = hasObs ? [1,2,3,4,5,'5a',6,7,8] : [1,2,3,4,5,6,7,8];
+    const totalMainSteps = 8;
+
+    // marca el paso 5 como omitiendo 5a visualmente si NO
+    const decisionStep = steps.find(s=>s.dataset.step==='5');
+
+    for(let i=0;i<order.length;i++){
+      const key = order[i];
+      if(key === '5a'){
+        statusLine.textContent = 'El ingeniero subsana observaciones y reenvía para la 2.ª revisión…';
+        decisionStep.querySelector('.sub-card').style.boxShadow = '0 0 0 3px rgba(53,110,95,.35)';
+        await sleep(1100);
+        decisionStep.querySelector('.sub-card').style.boxShadow = 'none';
+        continue;
+      }
+      const el = steps.find(s=>s.dataset.step==String(key));
+      steps.forEach(s=>s.classList.remove('active'));
+      el.classList.add('active');
+      statusLine.textContent = stepMessage(key);
+      const pct = (key/totalMainSteps)*100;
+      railFill.style.height = pct + '%';
+      progressFill.style.width = pct + '%';
+      await sleep(950);
+      el.classList.remove('active');
+      el.classList.add('done');
+    }
+
+    statusLine.textContent = '✓ Informe firmado y notificado al recurrente — procedimiento concluido.';
+    playing = false;
+    playBtn.disabled = false;
+  }
+
+  function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+  playBtn.addEventListener('click', play);
+
+  // estado inicial
+  setToggle('no');
+})();
+</script>
+</body>
+</html>
